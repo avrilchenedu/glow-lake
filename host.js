@@ -16,6 +16,7 @@ import { agenda, indexOf, reached, timeLeft, next, addTime, togglePause, startGa
 import { cardById, presentOrder, writeStatus } from './phases.js';
 import { DEFAULTS } from './config.js';
 import { complete } from './settings.js';
+import { sound } from './sound.js';
 
 $('#title').replaceChildren(bi(GAME.title));
 $('#conf').replaceChildren(bi(GAME.conference));
@@ -84,6 +85,10 @@ const toggleFull = () => (document.fullscreenElement ? document.exitFullscreen()
 $('#btnFull').onclick = toggleFull;
 addEventListener('fullscreenchange', () => { $('#btnFull').textContent = document.fullscreenElement ? '⛶ Exit full screen' : '⛶ Full screen'; });
 addEventListener('keydown', (e) => { if ((e.key === 'f' || e.key === 'F') && !e.target.matches('input, textarea')) toggleFull(); });
+// 音效（按鈕或 M 鍵）：大聲 → 小聲 → 靜音
+$('#btnSound').onclick = () => sound.cycle();
+sound.onChange(() => { $('#btnSound').textContent = sound.label(); });
+addEventListener('keydown', (e) => { if ((e.key === 'm' || e.key === 'M') && !e.target.matches('input, textarea')) sound.cycle(); });
 if (key) {
   addEventListener('keydown', (e) => {
     if (e.target.matches('input, textarea')) return;
@@ -578,12 +583,14 @@ function playNextRoll() {
   let i = 0, delay = 60;
   const spin = () => {
     die.textContent = faces[i++ % faces.length];
+    sound.play('dieTick');
     delay *= 1.12;
     if (delay < 420) setTimeout(spin, delay); else land();
   };
   const land = () => {
     die.className = 'die landed ' + e.outcome;
     die.textContent = o.icon;
+    sound.play(e.outcome);
     result.replaceChildren(h('div', { class: 'lab-outcome ' + e.outcome }, o.emoji, ' ', bi(o.label)));
     setTimeout(() => {
       revealedRolls.add(e.rolledAt);
@@ -751,6 +758,65 @@ function renderHeader() {
   $('#btnPause').hidden = inLobby || ended || (inIntro && !slideOf().sec);
   $('#btnPause').textContent = state.pausedLeft != null ? '▶ Resume' : '⏸ Pause';
 }
+// ── 11b. 音效 ──
+// 需要大家動腦、動手的階段，倒數時播背景音樂；越接近時間到越緊張。
+const MUSIC_PHASES = ['anomaly', 'write', 'qa', 'review', 'lab', 'verdict'];
+let lastSec = null;
+let lastTimerKey = '';
+function timerSounds(left) {
+  const running = left != null && state.pausedLeft == null && state.phase !== 'intro' && state.phase !== 'lobby';
+  let lv = 0;
+  if (running && left > 0 && MUSIC_PHASES.includes(state.phase)) lv = left > 60 ? 1 : left > 10 ? 2 : 3;
+  sound.music(lv);
+  const k = `${state.phase}|${state.round}`;
+  if (k !== lastTimerKey) { lastTimerKey = k; lastSec = null; }
+  const sec = left == null ? null : Math.ceil(left);
+  if (running && lastSec != null && sec < lastSec) {
+    if (sec >= 1 && sec <= 10) sound.play('tick', sec);
+    if (sec === 0) sound.play('timeUp');
+  }
+  lastSec = sec;
+}
+
+let prevState = null;
+function stateSounds(s, p) {
+  if (!p) return;
+  if (s.phase !== p.phase || s.round !== p.round) {
+    if (s.phase === 'anomaly') sound.play('round');
+    else if (s.phase === 'end') sound.play('end');
+    else if (s.phase !== 'lobby') sound.play('phase');
+    return;
+  }
+  if (s.phase === 'intro' && (s.slide || 0) !== (p.slide || 0)) return sound.play('flip');
+  if ((s.presentIdx || 0) > (p.presentIdx || 0)) return sound.play('flip');
+  if (s.pausedLeft != null && p.pausedLeft == null) return sound.play('pause');
+  if (s.pausedLeft == null && p.pausedLeft != null) return sound.play('resume');
+  if (s.pausedLeft != null && s.pausedLeft > p.pausedLeft) return sound.play('addTime');
+  if (s.endsAt && p.endsAt && s.endsAt - p.endsAt > 5000) sound.play('addTime');
+}
+
+let prevJoined = null;
+function joinSounds() {
+  const n = joinedCount();
+  if (prevJoined != null && n > prevJoined) sound.play(n === 4 ? 'allJoined' : 'join');
+  prevJoined = n;
+}
+
+let prevCounts = null;
+function roundSounds() {
+  const rd = roundData();
+  const c = {
+    round: state.round,
+    papers: Object.values(rd.papers || {}).filter((p) => p.status === 'submitted').length,
+    qs: Object.keys(rd.questions || {}).length,
+  };
+  if (prevCounts && prevCounts.round === c.round) {
+    if (c.papers > prevCounts.papers) sound.play('submit');
+    else if (c.qs > prevCounts.qs) sound.play('question');
+  }
+  prevCounts = c;
+}
+
 tick(() => {
   const left = timeLeft(state);
   const el = $('#timer');
@@ -762,7 +828,9 @@ tick(() => {
   el.classList.toggle('over', left === 0);
   el.classList.toggle('paused', state.pausedLeft != null);
   updateOral();
+  timerSounds(left);
 });
+
 
 function renderAll() {
   const inLobby = state.phase === 'lobby';
@@ -802,11 +870,12 @@ function renderAll() {
 }
 
 // ── 12. 監看 Firebase ──
-watch(`${base}/state`, (v) => { state = v || { phase: 'lobby', round: 0 }; loaded.state = true; renderAll(); });
+let revealInit = false;
+watch(`${base}/state`, (v) => { state = v || { phase: 'lobby', round: 0 }; loaded.state = true; stateSounds(state, prevState); prevState = state; roundSounds(); renderAll(); });
 watch(`${base}/meta/settings`, (v) => { settings = complete(v || {}); renderAll(); });
-watch(`${base}/teams`, (v) => { teams = v || {}; loaded.teams = true; renderAll(); });
+watch(`${base}/teams`, (v) => { teams = v || {}; loaded.teams = true; joinSounds(); renderAll(); });
 watch(`${base}/assembly`, (v) => { assembly = v || {}; renderAll(); });
-watch(`${base}/reveal`, (v) => { reveal = v || null; renderAll(); });
+watch(`${base}/reveal`, (v) => { if (v && !reveal && revealInit) sound.play('reveal'); revealInit = true; reveal = v || null; renderAll(); });
 watch(`${base}/presence`, (v) => { presence = v || {}; renderAll(); });
 watch(`${base}/plan`, (v) => { plan = v || []; renderAll(); });
-watch(`${base}/rounds`, (v) => { rounds = v || {}; checkLabRolls(); renderAll(); });
+watch(`${base}/rounds`, (v) => { rounds = v || {}; checkLabRolls(); roundSounds(); renderAll(); });
