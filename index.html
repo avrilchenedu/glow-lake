@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Mystery of Glow Lake</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;600;700;800&family=Noto+Serif+TC:wght@600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="landing">
+    <div class="landing-box">
+      <div class="emblem">🌊✨</div>
+      <h1 id="title"></h1>
+      <p class="sub" id="conf"></p>
+
+      <section class="panel" id="resume" hidden>
+        <h2>↩️ Back to your lab</h2>
+        <button class="btn primary big" id="resumeBtn"></button>
+      </section>
+
+      <section class="panel" id="joinPanel">
+        <h2>📱 Join as a lab</h2>
+        <input id="roomCode" maxlength="4" placeholder="Room code" autocomplete="off">
+        <div class="team-pick" id="teamPick"></div>
+        <button class="btn big" id="join">Join</button>
+        <p class="hint">Usually you just scan your team's QR code on the big screen.</p>
+      </section>
+
+      <section class="panel" id="hostPanel">
+        <h2>🎓 Host</h2>
+        <button class="btn primary big" id="createRoom">Create a room</button>
+        <p class="hint">Opens the projector screen. Open the host control page from the “🎛 Control” button at the bottom of that screen.</p>
+      </section>
+
+      <section class="panel" id="testPanel">
+        <h2>🧪 Rehearsal mode</h2>
+        <a class="btn big" href="test.html">Solo rehearsal: big screen + control + 4 phones</a>
+      </section>
+    </div>
+  </main>
+
+  <script type="module">
+    import { GAME, TEAMS } from './content.js';
+    import { $, h, bi, TEAM_IDS, teamVars, param } from './common.js';
+
+    $('#title').replaceChildren(bi(GAME.title));
+    $('#conf').replaceChildren(bi(GAME.conference));
+
+    // 從小 QR Code 進來（網址帶房號）：只顯示「選組別加入」
+    const room = (param('room') || '').toUpperCase();
+    if (room) {
+      $('#roomCode').value = room;
+      $('#hostPanel').hidden = true;
+      $('#testPanel').hidden = true;
+    }
+
+    // 上次加入過的組別
+    try {
+      const last = JSON.parse(localStorage.getItem('lk_last') || 'null');
+      if (last && TEAMS[last.team] && (!room || last.room === room)) {
+        $('#resume').hidden = false;
+        $('#resumeBtn').replaceChildren(bi({
+          zh: `房間 ${last.room} · ${last.team} 組 ${TEAMS[last.team].lab.zh}`,
+          en: `Room ${last.room} · Team ${last.team} ${TEAMS[last.team].lab.en}`,
+        }));
+        $('#resumeBtn').onclick = () => location.href = `team.html?room=${last.room}&team=${last.team}`;
+      }
+    } catch { /* 沒有紀錄就略過 */ }
+
+    let picked = null;
+    for (const id of TEAM_IDS) {
+      const b = h('button', { style: teamVars(id), 'aria-pressed': 'false', onclick: () => {
+        picked = id;
+        $('#teamPick').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b));
+      } }, id);
+      $('#teamPick').append(b);
+    }
+
+    $('#createRoom').onclick = () => location.href = 'host.html?new=1';
+    $('#join').onclick = () => {
+      const code = $('#roomCode').value.trim().toUpperCase();
+      if (code.length !== 4) return alert('Please enter the 4-character room code');
+      if (!picked) return alert('Please choose your team');
+      location.href = `team.html?room=${code}&team=${picked}`;
+    };
+  </script>
+</body>
+</html>

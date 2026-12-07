@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Glow Lake · Lab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;600;700;800&family=Noto+Serif+TC:wght@600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="team-page" id="page">
+    <header class="team-head">
+      <div class="row">
+        <div style="display:flex;gap:10px;align-items:center">
+          <div class="letter" id="letter"></div>
+          <div><h1 id="lab"></h1><div class="phase" id="phase">Connecting…</div></div>
+        </div>
+        <div class="timer" id="timer"></div>
+      </div>
+    </header>
+
+    <main class="team-body">
+      <section class="card error-card" id="error" hidden></section>
+
+      <!-- 還沒報到 Not checked in -->
+      <section class="card" id="joinCard" hidden>
+        <label for="name">Your lab's name (make one up)</label>
+        <input type="text" id="name" maxlength="12" placeholder="e.g. Glow Squad" autocomplete="off">
+        <button class="btn primary big" id="joinBtn" style="margin-top:12px"></button>
+      </section>
+
+      <!-- 已經報到 Checked in -->
+      <section class="card" id="joinedCard" hidden>
+        <div class="joined-banner" id="joinedName"></div>
+        <p class="waiting-note">Watch the big screen and wait for the chair to begin…</p>
+        <button class="btn" id="rename" style="width:100%">Rename</button>
+      </section>
+
+      <!-- 遊戲中：現在該做的事 What to do now -->
+      <section class="card now-card" id="nowCard" hidden>
+        <div class="now-phase" id="nowPhase"></div>
+        <div class="now-text" id="nowText"></div>
+      </section>
+
+      <!-- 各階段的操作區 -->
+      <section id="action" style="display:grid;gap:14px"></section>
+
+      <section class="card">
+        <div class="mine-stats">
+          <span title="Grants">💰 <b id="funds">-</b></span>
+          <span title="Stars">⭐ <b id="stars">-</b></span>
+          <span title="Patches">🩹 <b id="patches">-</b></span>
+        </div>
+      </section>
+
+      <section class="card core-card">
+        <h2>Our hard core <span class="lock">🔒 cannot be changed</span></h2>
+        <div class="core-text" id="core"></div>
+      </section>
+
+      <details class="card" id="rulesCard" open>
+        <summary style="cursor:pointer"><h2 style="display:inline">📜 Rules</h2></summary>
+        <ul class="rules" id="rules" style="margin-top:8px"></ul>
+      </details>
+    </main>
+  </div>
+
+  <script type="module" src="team.js"></script>
+</body>
+</html>

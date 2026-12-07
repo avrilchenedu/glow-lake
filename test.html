@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>光湖之謎 · 測試模式</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="test-page">
+    <div class="test-bar">
+      <h1>🧪 測試模式 <span class="badge" id="room">建立房間中…</span></h1>
+      <button class="btn" id="fakeJoin">四組自動報到</button>
+      <button class="btn" id="fakeFill">🤖 填入假資料（目前階段）</button>
+      <button class="btn" id="reloadAll">全部重新整理</button>
+      <button class="btn" id="newRoom">開一間新房間</button>
+    </div>
+    <div class="test-row" id="row1"></div>
+    <div class="test-row" id="row2"></div>
+  </main>
+
+  <script type="module">
+    import { TEAMS } from './content.js';
+    import { $, h, TEAM_IDS, param } from './common.js';
+    import { createRoom, ensureHost, roomExists, joinTeam } from './rooms.js';
+
+    // 沒有房號就先開一間（這一頁會成為主持人）
+    let code = (param('room') || '').toUpperCase();
+    if (!code || !(await roomExists(code))) {
+      ({ code } = await createRoom());
+      history.replaceState(null, '', `test.html?room=${code}`);
+    } else {
+      await ensureHost(code);
+    }
+    $('#room').textContent = '房間 ' + code;
+
+    // 每個畫面用一個縮小的 iframe 顯示；w×h 是「假裝的螢幕大小」
+    const frames = [];
+    function frame(title, src, w, h0) {
+      const iframe = h('iframe', { src, width: w, height: h0, title });
+      const box = h('div', { class: 'frame-box' }, iframe);
+      const el = h('div', { class: 'frame' },
+        h('div', { class: 'frame-head' }, h('span', {}, title), h('a', { href: src, target: '_blank' }, '新分頁開啟 ↗')), box);
+      frames.push({ iframe, box, w, h: h0 });
+      return el;
+    }
+    $('#row1').append(
+      frame('📽 投影主畫面', `host.html?room=${code}`, 1600, 900),
+      frame('🎛 主持人控制頁', `control.html?room=${code}`, 420, 900));
+    for (const id of TEAM_IDS) {
+      $('#row2').append(frame(`📱 ${id} 組 ${TEAMS[id].lab.zh}`, `team.html?room=${code}&team=${id}`, 390, 760));
+    }
+
+    // 依視窗寬度縮放
+    function layout() {
+      const W = document.querySelector('.test-page').clientWidth - 24 - 4; // 扣掉頁面左右內距
+      const ctrlW = Math.min(340, W * 0.25);
+      // 每個框外面有約 16px 的邊框與內距，框之間有 12px 間隔
+      const hostW = W - ctrlW - 80;
+      const phoneW = (W - 3 * 12) / 4 - 16 - 1;
+      const widths = [hostW, ctrlW, phoneW, phoneW, phoneW, phoneW];
+      frames.forEach((f, i) => {
+        const s = widths[i] / f.w;
+        f.iframe.style.transform = `scale(${s})`;
+        f.box.style.width = `${f.w * s}px`;
+        f.box.style.height = `${f.h * s}px`;
+      });
+    }
+    addEventListener('resize', layout);
+    layout();
+
+    // 自動報到假資料
+    const FAKE = { A: 'Glow Germs', B: 'Rock Hunters', C: 'Moon Chasers', D: 'Spring Chemists' };
+    $('#fakeJoin').onclick = async () => {
+      await Promise.all(TEAM_IDS.map((id) => joinTeam(code, id, FAKE[id])));
+    };
+    $('#fakeFill').onclick = async () => {
+      const { get, r } = await import('./firebase.js');
+      const { fakeFill } = await import('./phases.js');
+      const [state, plan] = await Promise.all([get(r(`rooms/${code}/state`)), get(r(`rooms/${code}/plan`))]);
+      const res = await fakeFill(code, state.val() || {}, plan.val() || []);
+      if (res === null) alert('這個階段還沒有假資料可以填。');
+    };
+    $('#reloadAll').onclick = () => frames.forEach((f) => f.iframe.contentWindow.location.reload());
+    $('#newRoom').onclick = () => location.href = 'test.html';
+  </script>
+</body>
+</html>

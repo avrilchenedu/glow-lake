@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>光湖之謎 · 主持人控制</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;600;700;800&family=Noto+Serif+TC:wght@600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+</head>
+<body>
+  <main class="control">
+    <header class="control-head">
+      <h1>🎓 主持人控制頁</h1>
+      <span class="badge" id="room">連線中…</span>
+    </header>
+
+    <section class="card error-card" id="error" hidden></section>
+
+    <div class="grid" id="panels" hidden>
+      <section class="card">
+        <h2>⏱ 流程</h2>
+        <div class="flow-now"><span class="ph" id="flowPhase"></span><span class="tm" id="flowTimer"></span></div>
+        <div class="flow-next" id="flowNext"></div>
+
+        <div id="introBox" hidden>
+          <p style="margin:0 0 6px;font-weight:700" id="introNow"></p>
+          <div class="btns" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+            <button class="btn" id="btnPrevSlide">◀ 上一張</button>
+            <button class="btn primary" id="btnNextSlide">下一張 ▶</button>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px"><button class="btn" id="btnIntroPause">⏸ 暫停自動播放</button><button class="btn" id="btnSkipIntro">⏭ 跳過說明</button></div>
+        </div>
+        <div id="lobbyBox">
+          <p style="margin:0 0 8px">回合數：
+            <span class="seg" id="roundsSeg">
+              <button data-n="2" aria-pressed="false">2 回合</button>
+              <button data-n="3" aria-pressed="false">3 回合</button>
+            </span>
+          </p>
+          <p id="roundsWarn" style="color:var(--bad);font-size:14px;margin:0 0 8px" hidden>⚠️ 3 回合大約需要 40 分鐘以上。</p>
+          <button class="btn primary big" id="btnStart">▶ 開始遊戲說明</button>
+          <p id="startHint" style="color:var(--ink-soft);font-size:14px;margin:6px 0 0">四組都報到後，大螢幕會自動開始播放規則和故事；不用按。</p>
+        </div>
+
+        <div class="flow-btns" id="gameBox">
+          <button class="btn primary wide" id="btnPresent" hidden>📄 下一篇論文</button>
+          <button class="btn primary wide" id="btnNext">⏭ 下一階段</button>
+          <button class="btn" id="btnAdd">＋30 秒</button>
+          <button class="btn" id="btnPause">⏸ 暫停</button>
+          <button class="btn wide" id="btnSkip" title="直接跳到下一階段，不結算這個階段">跳過這個階段</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>🎙️ 主席台詞</h2>
+        <div class="chair-preview" id="chairPreview"></div>
+      </section>
+
+      <section class="card" id="endCard" hidden>
+        <h2 id="endTitle"></h2>
+        <div id="endBody"></div>
+      </section>
+
+      <section class="card" id="qaCard" hidden>
+        <h2>💬 論壇問答：點題</h2>
+        <p style="margin:0 0 8px;color:var(--ink-soft);font-size:14px">依讚數排序。按「點這題」請被問的組回答（每組最多被點一題）。也可以直接在投影主畫面上點問題。</p>
+        <div id="qaPicked" style="font-weight:700;margin-bottom:8px"></div>
+        <div id="qaList" style="display:grid;gap:8px"></div>
+      </section>
+
+      <section class="card" id="labCard" hidden>
+        <h2>🧪 實驗判定</h2>
+        <p style="margin:0 0 8px;color:var(--ink-soft);font-size:14px">對照真相小抄，替每個送驗的預測按一個判定。<b>你按哪一個不會存進資料庫、也不會顯示在主畫面</b>，學生只看到擲骰結果。</p>
+        <details style="margin-bottom:8px;font-size:14px"><summary style="cursor:pointer">判定準則與機率</summary><ul id="labGuide" style="margin:6px 0;padding-left:1.2em"></ul></details>
+        <div id="labList" style="display:grid;gap:10px"></div>
+      </section>
+
+      <section class="card" id="rvCard" hidden>
+        <h2>🔍 同儕審查：裁決與覆寫</h2>
+        <p style="margin:0 0 8px;color:var(--ink-soft);font-size:14px">投票多數決會自動算出結果。平手或沒人審查的組要你按一個結果才能進下一階段。你也可以隨時覆寫（審查結束後覆寫，補丁數會自動跟著調整）。</p>
+        <div id="rvList" style="display:grid;gap:10px"></div>
+      </section>
+
+      <section class="card">
+        <h2>🃏 異常卡</h2>
+        <p style="margin:0 0 8px;color:var(--ink-soft);font-size:14px">已經自動「聰明隨機」抽好（每組至少被打中一次）。還沒開始的回合可以改。</p>
+        <div id="planList" style="display:grid;grid-template-columns:minmax(0,1fr);gap:8px"></div>
+        <button class="btn" id="btnReshuffle" style="margin-top:10px">🎲 重新隨機抽卡</button>
+      </section>
+
+      <section class="card">
+        <h2>📋 報到狀況</h2>
+        <ul class="team-list" id="teamList"></ul>
+        <p style="margin:10px 0 0"><a id="hostLink" target="_blank">開啟投影主畫面 ↗</a></p>
+      </section>
+
+      <section class="card">
+        <h2>🛠 其他</h2>
+        <div class="btns">
+          <button class="btn" id="btnAnon"></button>
+          <button class="btn" id="btnFake">🤖 自動填入假資料（目前階段）</button>
+          <button class="btn danger" id="btnReset">重置房間</button>
+        </div>
+        <p style="color:var(--ink-soft);font-size:14px;margin:8px 0 0">重置：回到報到畫面。各組名稱保留，分數和遊戲紀錄清空。</p>
+      </section>
+
+      <details class="card" id="setCard">
+        <summary style="cursor:pointer;font-weight:800">⚙️ 遊戲設定（倒數時間、經費、實驗機率…）</summary>
+        <div id="setBody"></div>
+      </details>
+
+      <details class="card">
+        <summary style="cursor:pointer;font-weight:800">📱 用手機開啟這個控制頁</summary>
+        <p style="color:var(--bad);font-weight:700;margin:8px 0 0">⚠️ 這個 QR Code 等於主持人鑰匙，不要投影出去。</p>
+        <div class="qr-box" id="controlQr"></div>
+      </details>
+    </div>
+
+    <details class="card secret" id="secret" hidden>
+      <summary>🤫 真相小抄（請勿投影）</summary>
+      <h3 style="margin:12px 0 6px">隱藏真相</h3>
+      <p class="truth" id="truth"></p>
+      <h3 style="margin:12px 0 6px">各組硬核與真相的關係</h3>
+      <dl id="teamTruth"></dl>
+      <h3 style="margin:12px 0 6px">異常卡背後的真相</h3>
+      <dl id="cardTruth"></dl>
+      <h3 style="margin:12px 0 6px">實驗判定準則</h3>
+      <ul id="guide"></ul>
+    </details>
+  </main>
+
+  <script type="module" src="control.js"></script>
+</body>
+</html>

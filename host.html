@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Glow Lake · Big Screen</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;600;700;800&family=Noto+Serif+TC:wght@600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+</head>
+<body class="host">
+  <header class="host-top">
+    <div class="title"><h1 id="title"></h1><span class="conf" id="conf"></span></div>
+    <div class="phase"><div class="round" id="round"></div><div class="name" id="phaseName"></div></div>
+    <div class="timer" id="timer"></div>
+    <div class="room-mini" id="roomMini" hidden>
+      <div class="qr" id="miniQr"></div>
+      <div><div style="font-size:.7em">Room</div><div class="code" id="roomCode"></div></div>
+    </div>
+  </header>
+
+  <!-- 遊戲說明（四組報到之後自動播放） How to play -->
+  <main class="intro" id="intro" hidden>
+    <div class="chair">
+      <div class="avatar">🎙️</div>
+      <div><div class="who">THE CHAIR</div><div class="lines chair-lines"></div></div>
+    </div>
+    <section class="slide" id="slide"></section>
+    <div class="slide-nav"><div class="dots" id="slideDots"></div><div class="slide-progress"><i id="slideBar"></i></div><div class="slide-hint" id="slideHint"></div></div>
+  </main>
+
+  <!-- 報到畫面 Check-in -->
+  <main class="lobby" id="lobby" hidden>
+    <section class="lobby-intro">
+      <div class="chair">
+        <div class="avatar">🎙️</div>
+        <div><div class="who">THE CHAIR</div><div class="lines chair-lines"></div></div>
+      </div>
+      <div class="story">
+        <p class="story-text" id="story"></p>
+        <ol class="facts" id="facts"></ol>
+      </div>
+      <div class="big-code">
+        <div>Room code</div>
+        <div class="code" id="bigCode"></div>
+        <div class="progress" id="joinProgress"></div>
+      </div>
+    </section>
+    <section class="join-grid" id="joinGrid"></section>
+  </main>
+
+  <!-- 遊戲畫面 Game -->
+  <main class="host-main" id="game" hidden>
+    <section class="host-left">
+      <div class="chair">
+        <div class="avatar">🎙️</div>
+        <div><div class="who">THE CHAIR</div><div class="lines chair-lines"></div></div>
+      </div>
+      <div class="stage-panel" id="stagePanel"></div>
+      <div class="boards" id="boards"></div>
+      <div class="present-stage" id="presentStage" hidden></div>
+      <div class="qa-stage" id="qaStage" hidden></div>
+      <div class="review-stage" id="reviewStage" hidden></div>
+      <div class="end-stage" id="endStage" hidden></div>
+    </section>
+    <aside class="side">
+      <h2 id="sideTitle"></h2>
+      <div class="side-body" id="sideBody"></div>
+    </aside>
+  </main>
+
+  <div class="lab-overlay" id="labOverlay" hidden></div>
+  <div class="center-msg" id="msg" hidden></div>
+
+  <nav class="host-controls" id="hostControls" hidden>
+    <button class="btn toggle" id="toggleControls" title="Hide / show">⚙️ Hide</button>
+    <a class="btn" id="openControl" target="_blank">🎛 Control</a>
+    <button class="btn" id="btnFull" title="Shortcut: F">⛶ Full screen</button>
+    <button class="btn" id="btnPrevSlide" title="Shortcut: ←">◀ Back</button>
+    <button class="btn" id="btnNextSlide" title="Shortcut: →">Next ▶</button>
+    <button class="btn" id="btnStart">▶ Start</button>
+    <button class="btn" id="btnPresent" title="Shortcut: Space">📄 Next paper</button>
+    <button class="btn" id="btnNext" title="Shortcut: →">⏭ Next phase</button>
+    <button class="btn" id="btnAdd" title="Shortcut: +">+30 s</button>
+    <button class="btn" id="btnPause" title="Shortcut: P">⏸ Pause</button>
+    <button class="btn" id="btnMore" hidden>➕ More questions</button>
+    <button class="btn" id="btnSkip">Skip</button>
+  </nav>
+
+  <script type="module" src="host.js"></script>
+</body>
+</html>
